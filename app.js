@@ -7,7 +7,7 @@
   // Dán URL Cloudflare Worker miễn phí (từ file cloudflare-worker.js) vào đây
   // để mọi lần truy cập GitHub Pages đều tự động tra cứu trạng thái mới nhất:
   // Ví dụ: 'https://evnspc-proxy.tenban.workers.dev/?url='
-  var DEFAULT_PROXY_URL = '';
+  var DEFAULT_PROXY_URL = 'https://evnspc-proxy.megadragon-thanh.workers.dev/?url=';
 
   var STORAGE_STATIONS_KEY = 'evnspc_custom_stations_v1';
   var STORAGE_PROXY_KEY = 'evnspc_cors_proxy_v1';
