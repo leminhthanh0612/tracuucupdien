@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tra cứu Lịch Cúp Điện EVNSPC — Bảng Trạng Thái Trạm</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <div>
+          <h1>Tra cứu Lịch Cúp Điện EVNSPC</h1>
+          <p class="subtitle">
+            Nguồn:
+            <a href="https://www.cskh.evnspc.vn/TraCuu/LichNgungGiamCungCapDien" target="_blank" rel="noopener noreferrer">
+              cskh.evnspc.vn
+            </a>
+            <span class="dot-sep">•</span>
+            <span id="dataSourceBadge" class="source-pill source-live">Tra cứu trực tiếp</span>
+            <span class="dot-sep">•</span>
+            <span id="lastCheckedText">Đang khởi tạo...</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnManageStations" class="btn btn-secondary" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          </svg>
+          Danh sách trạm
+        </button>
+        <button id="btnSettings" class="btn btn-secondary" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          Cài đặt Proxy
+        </button>
+        <button id="btnExportCsv" class="btn btn-secondary" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Xuất CSV
+        </button>
+        <button id="btnLiveLookup" class="btn btn-primary" type="button">
+          <svg class="icon-spin-target" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span id="btnLiveLabel">Tra cứu trực tiếp</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CORS / Info Banner (hidden by default, shown only if live direct fetch hits CORS) -->
+    <div id="corsBanner" class="alert-banner hidden" role="alert">
+      <div class="alert-banner-content">
+        <strong>Trình duyệt đang chặn gọi trực tiếp tới EVNSPC (lỗi CORS).</strong>
+        <span>
+          Do <code>cskh.evnspc.vn</code> không bật header CORS cho trình duyệt, hãy tạo miễn phí 1 <strong>Cloudflare Worker</strong> từ file <code>cloudflare-worker.js</code> rồi dán URL vào nút <strong>Cài đặt Proxy</strong> (hoặc gán vào <code>DEFAULT_PROXY_URL</code> trong <code>app.js</code>) để mỗi lần mở trang tự động lấy trạng thái mới nhất.
+        </span>
+      </div>
+      <div class="alert-banner-actions">
+        <button type="button" id="btnOpenSettingsFromBanner" class="btn btn-sm btn-primary">Mở cài đặt Proxy</button>
+        <button type="button" id="btnDismissCorsBanner" class="icon-close" aria-label="Đóng">&times;</button>
+      </div>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="Tổng quan trạng thái">
+      <button class="kpi-card kpi-total active-kpi" data-filter="all" type="button">
+        <div class="kpi-label">Tổng số trạm / Mã KH</div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+        <div class="kpi-meta" id="kpiUnitsMeta">Đang tải danh sách...</div>
+      </button>
+
+      <button class="kpi-card kpi-outage" data-filter="outage" type="button">
+        <div class="kpi-label">Có lịch cúp điện</div>
+        <div class="kpi-value" id="kpiOutage">0</div>
+        <div class="kpi-meta" id="kpiOutageMeta">Cần theo dõi &amp; chuẩn bị nguồn dự phòng</div>
+      </button>
+
+      <button class="kpi-card kpi-normal" data-filter="normal" type="button">
+        <div class="kpi-label">Bình thường (Không cúp)</div>
+        <div class="kpi-value" id="kpiNormal">0</div>
+        <div class="kpi-meta">Không có lịch ngừng giảm cung cấp điện</div>
+      </button>
+
+      <button class="kpi-card kpi-unit" id="kpiUnitCard" type="button">
+        <div class="kpi-label">Lịch toàn Điện lực (Mã ĐV)</div>
+        <div class="kpi-value" id="kpiUnitOutages">0</div>
+        <div class="kpi-meta" id="kpiUnitNameMeta">Nhấn để xem lịch khu vực</div>
+      </button>
+    </section>
+
+    <!-- Controls Panel -->
+    <section class="controls-panel">
+      <div class="controls-row">
+        <div class="date-controls">
+          <label class="field-group">
+            <span>Từ ngày</span>
+            <input type="date" id="inputFromDate" />
+          </label>
+          <label class="field-group">
+            <span>Đến ngày</span>
+            <input type="date" id="inputToDate" />
+          </label>
+          <div class="preset-group" role="group" aria-label="Khoảng ngày nhanh">
+            <button type="button" class="chip-btn active" data-days="4">5 ngày</button>
+            <button type="button" class="chip-btn" data-days="6">7 ngày</button>
+            <button type="button" class="chip-btn" data-days="13">14 ngày</button>
+          </div>
+        </div>
+
+        <div class="search-filter-controls">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="inputSearch"
+              placeholder="Tìm mã trạm, mã KH, khu vực, lý do..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filter-pills" role="group" aria-label="Lọc trạng thái">
+            <button type="button" class="pill-btn active" data-filter="all">Tất cả</button>
+            <button type="button" class="pill-btn" data-filter="outage">Có lịch cúp</button>
+            <button type="button" class="pill-btn" data-filter="normal">Bình thường</button>
+            <button type="button" class="pill-btn" data-filter="error">Lỗi / Chưa rõ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div id="progressWrap" class="progress-wrap hidden">
+        <div class="progress-header">
+          <span id="progressLabel">Đang tra cứu dữ liệu từ EVNSPC...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <nav class="tabs-bar" aria-label="Chế độ xem">
+      <button id="tabBtnStations" class="tab-btn active" data-tab="stations" type="button">
+        Bảng trạng thái theo Mã Khách Hàng (Trạm)
+        <span class="tab-badge" id="tabStationsBadge">0</span>
+      </button>
+      <button id="tabBtnUnit" class="tab-btn" data-tab="unit" type="button">
+        Lịch cúp điện toàn Điện lực (Mã đơn vị)
+        <span class="tab-badge tab-badge-warn" id="tabUnitBadge">0</span>
+      </button>
+    </nav>
+
+    <!-- Tab 1: Station Table -->
+    <main id="tabStations" class="card table-card">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="col-idx">#</th>
+              <th class="sortable" data-sort="station">
+                Mã Trạm <span class="sort-ind"></span>
+              </th>
+              <th class="sortable" data-sort="customerCode">
+                Mã Khách Hàng <span class="sort-ind"></span>
+              </th>
+              <th class="sortable" data-sort="status">
+                Trạng thái <span class="sort-ind"></span>
+              </th>
+              <th>Thời gian cúp điện</th>
+              <th>Khu vực &amp; Lý do / Ghi chú</th>
+              <th class="col-actions">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="stationsTableBody">
+            <tr>
+              <td colspan="7" class="empty-cell">Đang tải dữ liệu...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span id="tableCountInfo">Hiển thị 0 / 0 trạm</span>
+        <span class="footer-hint">Khoảng ngày đang xem: <strong id="activeDateRangeText">—</strong></span>
+      </div>
+    </main>
+
+    <!-- Tab 2: Unit-Wide Outage Schedule -->
+    <section id="tabUnit" class="card unit-card hidden">
+      <div class="unit-header">
+        <div>
+          <h2>Lịch ngừng giảm cung cấp điện theo Đơn vị Điện lực</h2>
+          <p class="subtitle">
+            Tra cứu theo mã đơn vị 6 ký tự đầu từ danh sách mã khách hàng (ví dụ: <code>PB0207</code> — Điện lực Hàm Thuận Bắc) để theo dõi toàn khu vực.
+          </p>
+        </div>
+        <button id="btnRefreshUnits" class="btn btn-secondary" type="button">Tra cứu lại đơn vị</button>
+      </div>
+      <div id="unitScheduleContainer" class="unit-list">
+        <div class="empty-state">Đang tải lịch cúp điện theo đơn vị...</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal: Detail Notice -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 id="detailModalTitle">Chi tiết tra cứu</h3>
+          <p id="detailModalSub" class="modal-sub"></p>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="detailModal" aria-label="Đóng">&times;</button>
+      </div>
+      <div id="detailModalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" id="btnCopyCode" class="btn btn-secondary">Sao chép Mã KH</button>
+        <a
+          class="btn btn-secondary"
+          href="https://www.cskh.evnspc.vn/TraCuu/LichNgungGiamCungCapDien"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Mở EVNSPC
+        </a>
+        <button type="button" class="btn btn-primary" data-close-modal="detailModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Manage Stations -->
+  <div id="stationsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stationsModalTitle">
+    <div class="modal-box modal-box-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="stationsModalTitle">Quản lý danh sách trạm &amp; mã khách hàng</h3>
+          <p class="modal-sub">Mỗi dòng theo dạng: <code>MÃ_TRẠM MÃ_KHÁCH_HÀNG</code>. Thay đổi lưu trên trình duyệt và có thể tải về file <code>dsmakhachhang.txt</code>.</p>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="stationsModal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <textarea
+          id="stationsTextarea"
+          rows="13"
+          spellcheck="false"
+          placeholder="BTN0104 PB02070071536&#10;BTN0164 PB02070078854"
+        ></textarea>
+        <div class="editor-meta">
+          <span id="editorLineCount">0 trạm hợp lệ</span>
+          <span id="editorError" class="text-danger"></span>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-between">
+        <div class="footer-left-actions">
+          <button type="button" id="btnResetStations" class="btn btn-secondary">Khôi phục mặc định</button>
+          <button type="button" id="btnDownloadTxt" class="btn btn-secondary">Tải dsmakhachhang.txt</button>
+        </div>
+        <div class="footer-right-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="stationsModal">Hủy</button>
+          <button type="button" id="btnSaveStations" class="btn btn-primary">Áp dụng danh sách</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: CORS Proxy Settings -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 id="settingsModalTitle">Cài đặt Tra cứu Trực tiếp (CORS Proxy)</h3>
+          <p class="modal-sub">Tùy chọn dành cho GitHub Pages khi muốn bấm tra cứu live ngay trên trình duyệt</p>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="settingsModal" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-note">
+          <p><strong>Vì sao cần URL Proxy khi chạy trên GitHub Pages?</strong></p>
+          <p>
+            Máy chủ <code>cskh.evnspc.vn</code> không trả về header <code>Access-Control-Allow-Origin</code> nên trình duyệt sẽ chặn lệnh gọi <code>$.ajax</code> trực tiếp từ trang tĩnh.
+          </p>
+          <ol>
+            <li>Tạo 1 Worker miễn phí tại <strong>Cloudflare Workers</strong> (miễn phí 100.000 lượt/ngày), dán mã trong file <code>cloudflare-worker.js</code> rồi bấm <strong>Deploy</strong>.</li>
+            <li>Dán đường dẫn Worker vào ô bên dưới (ví dụ: <code>https://evnspc-proxy.tenban.workers.dev/?url=</code>) hoặc điền cố định vào biến <code>DEFAULT_PROXY_URL</code> trong <code>app.js</code> để mọi máy truy cập đều tự động tra cứu ngay khi mở trang.</li>
+          </ol>
+        </div>
+
+        <label class="settings-label" for="inputProxyUrl">URL Proxy (để trống nếu gọi trực tiếp / dùng extension bỏ CORS):</label>
+        <input
+          type="url"
+          id="inputProxyUrl"
+          class="settings-input"
+          placeholder="https://evnspc-proxy.tenban.workers.dev/?url="
+          autocomplete="off"
+        />
+        <p class="settings-hint">Hệ thống sẽ nối đường dẫn EVNSPC đã mã hóa <code>encodeURIComponent(url)</code> vào cuối URL Proxy này.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnClearProxy" class="btn btn-secondary">Xóa Proxy</button>
+        <button type="button" id="btnSaveProxy" class="btn btn-primary">Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- jQuery 3.7.1 CDN -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+  <script src="app.js"></script>
+</body>
+</html>
